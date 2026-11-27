@@ -5,17 +5,10 @@ data:
   train_end_date: "2017-04-25 21:24:36"   # time-based split: set after EDA (transactions before this date go to train)
   target: is_fraud
 
-features:
-  velocity_windows: [1, 6, 24]   # hours
-
 model:
   name: logistic_regression
-  threshold: 0.9862             # tuned later on Oct 11
+  threshold: 0.9862             # about 1,000 alerts per 600,000 validation purchases
   path: models/model.joblib
-
-mlflow:
-  experiment_name: fraud-detection
-  tracking_uri: mlruns
 
 api:
   host: 127.0.0.1

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Ankush-Manhas840/fraud-detection-realtime/actions/workflows/tests.yml/badge.svg)](https://github.com/Ankush-Manhas840/fraud-detection-realtime/actions/workflows/tests.yml)
 
-A small local version of a payment-company fraud pipeline: stream transactions, build live features, score them with a tracked model, explain and monitor every decision.
+A small version of a payment-company fraud pipeline, running live in the cloud: stream transactions, build live features, score them with a model served by FastAPI, explain and monitor every decision.
 
 <p align="center"><img src="docs/project-overview.svg" alt="Project overview: pipeline stages with status, progress by phase, and key findings so far" width="100%"></p>
 
@@ -16,11 +16,11 @@ A narrated, hand-drawn walk through the whole system (click the picture to play)
 
 **▶ Live demo: [fraud-check.streamlit.app](https://fraud-check.streamlit.app/)**: purchases flow through real cloud Kafka (Aiven) and Redis (Redis Cloud) into the model, one per second. Try your own purchase in *Try it yourself*.
 
-**Status (Oct 25):** the real-time system runs as separate services: a producer script sends purchases into Kafka, a consumer script loads each card's memory from Redis, builds the 9 features, calls the FastAPI model and saves the memory back. The consumer can stop and restart without losing card history or skipping purchases. Replaying 180,000 purchases from unseen customers caught 33 of 78 frauds, matching the offline results ([details](#live-pipeline-runs)). The API runs in its own Docker image, so `docker compose up -d` starts the API, Kafka and Redis together. Next: monitoring. The project moved from PaySim to IBM TabFormer after EDA showed PaySim's users never repeat and its balance columns leak the label ([why](#why-not-paysim)).
+**Status: finished and running live.** A producer sends purchases into Kafka, a consumer loads each card's memory from Redis, builds the 9 features, calls the FastAPI model and saves the memory back. Every decision is logged to SQLite, checked for drift with Evidently and shown on a Streamlit dashboard, and GitHub Actions runs the tests on every push. The consumer can stop and restart without losing card history or skipping purchases. Replaying 180,000 purchases from unseen customers caught 33 of 78 frauds, matching the offline results ([details](#live-pipeline-runs)). The project moved from PaySim to IBM TabFormer after EDA showed PaySim's users never repeat and its balance columns leak the label ([why](#why-not-paysim)).
 
 ## Architecture
 
-<p align="center"><img src="docs/img/architecture.svg" alt="Seven stages from data to dashboard: data, features, model and API are done; streaming is next; monitoring and dashboard are planned" width="100%"></p>
+<p align="center"><img src="docs/img/architecture.svg" alt="Seven stages from data to dashboard, all built: data, features, model, API, streaming, monitoring and dashboard" width="100%"></p>
 
 A producer replays purchases in time order into a Kafka topic. A consumer keeps each card's recent history in Redis, builds the 9 features for each new purchase, and sends them to the FastAPI `/predict` endpoint, which loads the saved model and returns a score and a decision. Every prediction is logged to SQLite for drift checks (Evidently) and shown on a Streamlit dashboard.
 
@@ -197,7 +197,7 @@ The [dataset page](https://www.kaggle.com/datasets/ealaxi/paysim1) explains why:
   df = build_features(clean(load_raw("data/raw/card_transaction.v1.csv")))      # first 3M rows
   new = build_features(clean(load_raw("data/raw/card_transaction.v1.csv", start=3_000_000)))  # next 3M rows
   ```
-- Train: see [`notebooks/03_modeling.ipynb`](notebooks/03_modeling.ipynb) (script version coming in `src/train.py`)
+- Train: see [`notebooks/03_modeling.ipynb`](notebooks/03_modeling.ipynb)
 - Start API, Kafka and Redis together (Docker Desktop running): `docker compose up -d` (add `--build` after code changes), then open http://127.0.0.1:8000/docs. Without Docker: `.venv\Scripts\python -m uvicorn src.api.main:app --reload`
 - Run tests: `.venv\Scripts\python -m pytest -v`
 - Start Docker services (Kafka + Redis), with Docker Desktop running: `docker compose up -d`
@@ -206,7 +206,7 @@ The [dataset page](https://www.kaggle.com/datasets/ealaxi/paysim1) explains why:
   2. `.venv\Scripts\python -m src.streaming.warmup` once, to load every card's history into Redis
   3. `.venv\Scripts\python -m src.streaming.consumer` in one terminal (waits for purchases)
   4. `.venv\Scripts\python -m src.streaming.producer` in another terminal (sends purchases; set `START` in the file)
-- Open dashboard: _TODO_
+- Open dashboard: `.venv\Scripts\python -m streamlit run dashboard/app.py`
 
 ## API
 

@@ -12,7 +12,6 @@ def test_health():
     assert r.json() == {"status": "ok"}
 
 
-# TODO (Oct 21): tests for /predict.
 def test_predict_flags_suspicious_purchase():
     suspicious = {
         "amount": 900, "hour": 3, "outside_us": 1, "new_shop": 1, "gap_minutes": 5,
